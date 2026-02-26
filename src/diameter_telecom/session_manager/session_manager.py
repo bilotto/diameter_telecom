@@ -190,10 +190,6 @@ class SessionManager:
         # Auto-write to CSV if configured (thread-safe)
         if self.csv_file:
             self._write_context_to_csv(context)
-        # if context.result_code and context.result_code != E_RESULT_CODE_DIAMETER_SUCCESS:
-        #     self.log_message(context, "error", f"❌ Result code: {context.result_code} for message {context.message.name if context.message else 'unknown'}")
-        #     self.log_message(context, "error", f"❌ Message at {context.message.time}:\n{context.message.dump()}")
-        #     return None
         return context
 
     def _write_context_to_csv(self, context: MessageProcessingContext):

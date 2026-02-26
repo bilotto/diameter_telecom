@@ -73,7 +73,8 @@ class MessageProcessingContext:
     save_messages_to_subscriber: bool = True
     save_session_ids_to_subscriber: bool = True
     enable_session_binding: bool = True
-    
+    statistics: Optional[dict] = None  # Pipeline statistics (e.g. result_code_count), set by pipeline
+
     # Extensible data storage for pipeline stages
     _additional_data: Dict[str, Any] = field(default_factory=dict)
     stop_processing: bool = False

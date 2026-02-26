@@ -14,6 +14,7 @@ from .session_terminate import SessionTerminateStage
 from .session_update import SessionUpdateStage
 from .error_handling import ErrorHandlingStage
 from .message_storage import MessageStorageStage
+from .statistics import StatisticsStage
 from .cleanup import CleanupStage
 from .base import ProcessingStage
 
@@ -51,8 +52,10 @@ class MessageProcessingPipeline:
             STAGE_SESSION_UPDATE: SessionUpdateStage(),       # Update session for UPDATE flow
             STAGE_ERROR_HANDLING: ErrorHandlingStage(),        # Handle error responses for all messages
             STAGE_MESSAGE_STORAGE: MessageStorageStage(),      # Store message in session/subscriber
+            STAGE_STATISTICS: StatisticsStage(),               # Collect result_code_count and other stats
             STAGE_CLEANUP: CleanupStage()              # Cleanup and finalize
         }
+        self.statistics["result_code_count"] = {}
     
     def __repr__(self):
         return f"MessageProcessingPipeline(clear_sessions_after_termination={self.clear_sessions_after_termination}, save_messages_to_session={self.save_messages_to_session}, enable_session_binding={self.enable_session_binding})"
@@ -70,7 +73,8 @@ class MessageProcessingPipeline:
         context.save_messages_to_subscriber = self.save_messages_to_subscriber
         context.save_session_ids_to_subscriber = self.save_session_ids_to_subscriber
         context.enable_session_binding = self.enable_session_binding
-        
+        context.statistics = self.statistics
+
         try:
             # Always run validation first
             self.stages[STAGE_VALIDATION].execute(context)
@@ -147,8 +151,9 @@ class MessageProcessingPipeline:
         # Always run error handling for response messages (regardless of flow type)
         self.stages[STAGE_ERROR_HANDLING].execute(context)
         
-        # Always run message storage and cleanup
+        # Always run message storage, statistics, and cleanup
         self.stages[STAGE_MESSAGE_STORAGE].execute(context)
+        self.stages[STAGE_STATISTICS].execute(context)
         self.stages[STAGE_CLEANUP].execute(context)
     
     def handle_stage_error(self, stage: ProcessingStage, context: MessageProcessingContext, error: Exception):
