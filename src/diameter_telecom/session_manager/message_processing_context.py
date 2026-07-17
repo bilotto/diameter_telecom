@@ -10,6 +10,13 @@ from ..diameter_layer.parse_avp import *
 logger = logging.getLogger("diameter_telecom.session_manager")
 
 
+def _decode_octet_string(value):
+    """Decode a Diameter OctetString AVP (bytes) to str; pass through if already str."""
+    if isinstance(value, bytes):
+        return value.decode(errors="replace")
+    return value
+
+
 @dataclass
 class MessageProcessingContext:
     """
@@ -220,13 +227,13 @@ class MessageProcessingContext:
             if hasattr(dm.message.experimental_result, 'experimental_result_code'):
                 context.result_code = dm.message.experimental_result.experimental_result_code
         if hasattr(dm.message, 'origin_host') and dm.message.origin_host:
-            context.origin_host = dm.message.origin_host.decode()
-        # if hasattr(dm.message, 'origin_realm') and dm.message.origin_realm:
-        #     context.origin_realm = dm.message.origin_realm
-        # if hasattr(dm.message, 'destination_host') and dm.message.destination_host:
-        #     context.destination_host = dm.message.destination_host
-        # if hasattr(dm.message, 'destination_realm') and dm.message.destination_realm:
-        #     context.destination_realm = dm.message.destination_realm
+            context.origin_host = _decode_octet_string(dm.message.origin_host)
+        if hasattr(dm.message, 'origin_realm') and dm.message.origin_realm:
+            context.origin_realm = _decode_octet_string(dm.message.origin_realm)
+        if hasattr(dm.message, 'destination_host') and dm.message.destination_host:
+            context.destination_host = _decode_octet_string(dm.message.destination_host)
+        if hasattr(dm.message, 'destination_realm') and dm.message.destination_realm:
+            context.destination_realm = _decode_octet_string(dm.message.destination_realm)
         if hasattr(dm.message, 'policy_counter_status_report') and dm.message.policy_counter_status_report:
             context._additional_data['policy_counter_status_report'] = parse_policy_counter_status_report(dm.message.policy_counter_status_report)
         if hasattr(dm.message, 'charging_rule_install') and dm.message.charging_rule_install:
